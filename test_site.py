@@ -111,9 +111,25 @@ for link in re.findall(r"<a\b[^>]*>", html):
 for bad in ["lorem ipsum", "todo", "fixme", "placeholder text", "example.com"]:
     check(bad not in html.lower(), f"placeholder content found: {bad}")
 
+# 9. JavaScript hooks: code.js is loaded, its ids exist, dynamic classes are styled
+js_path = ROOT / "code.js"
+check(js_path.exists(), "code.js is missing")
+if js_path.exists():
+    js = js_path.read_text(encoding="utf-8")
+    check('<script src="code.js"' in html, "code.js is not referenced from main.html")
+    js_ids = set(re.findall(r"getElementById\(['\"]([^'\"]+)['\"]\)", js))
+    missing_ids = js_ids - set(parser.ids)
+    check(not missing_ids, f"JS targets ids missing from HTML: {sorted(missing_ids)}")
+    dynamic_classes = {"tab", "tab-name", "tab-key", "key", "black", "key-note",
+                      "key-hint", "pad", "pad-label", "pad-key", "active", "is-live"}
+    missing_css = dynamic_classes - css_classes
+    check(not missing_css, f"JS-generated classes not styled: {sorted(missing_css)}")
+
 print(f"HTML: {len(html.splitlines())} lines, {len(parser.classes)} classes, "
       f"{len(parser.ids)} ids, {len(parser.anchors)} internal links")
 print(f"CSS : {len(css.splitlines())} lines, {len(css_classes)} class selectors")
+if js_path.exists():
+    print(f"JS  : {len(js_path.read_text(encoding='utf-8').splitlines())} lines")
 if failures:
     print("\nFAILED CHECKS:")
     for f in failures:
